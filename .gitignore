@@ -1,0 +1,9 @@
+bin/
+obj/
+out/
+packages/
+*.user
+.vs/
+.idea/
+.ionide/
+TestResults/

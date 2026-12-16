@@ -1,0 +1,106 @@
+name: Publish
+
+# A tag v<version> on main whose version is the one in VERSION is built, tested and packed on GitHub-hosted runners and
+# becomes a GitHub release with the .nupkg and .snupkg attached. The job nuget.org then pushes the package
+# ExponentialCMS.Client.FSharp through trusted publishing (GitHub OIDC): NuGet/login exchanges the run's OIDC token for
+# a short-lived API key of the nuget.org account ExponentialCMS. No API key is stored in this repository.
+# nuget.org trusts this workflow once the owner has added the policy for it (OWNER-CHECKLIST.md) and set the repository
+# variable NUGET_TRUSTED_PUBLISHING to true; until then that job says so and does nothing. A tag released before then
+# is published by running this workflow by hand with the tag.
+# A published version is never changed or replaced; the next fix is the next version (0.0.9, 0.0.10).
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The existing tag v<version> to release'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  github:
+    name: GitHub release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - name: The tag is on main and is the version of VERSION
+        run: |
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          version=$(cat VERSION)
+          if [ "$tag" != "v$version" ]; then echo "::error::the tag $tag is not v$version"; exit 1; fi
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main || { echo "::error::the tag is not on main"; exit 1; }
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet build src/ExponentialCMS.Client.FSharp -c Release -p:ContinuousIntegrationBuild=true
+      - name: Tests
+        run: dotnet test tests/ExponentialCMS.Client.FSharp.Tests -c Release
+      - name: Pack
+        run: dotnet pack src/ExponentialCMS.Client.FSharp -c Release --no-build -p:ContinuousIntegrationBuild=true -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: out/*
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "the release $TAG exists; it is never changed"; exit 0; fi
+          notes=$(awk "/^## $VERSION\$/{f=1;next} /^## /{f=0} f" CHANGELOG.md)
+          gh release create "$TAG" out/*.nupkg out/*.snupkg --title "$TAG" --notes "$notes"
+
+  nuget:
+    name: nuget.org
+    needs: github
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: The trusted publishing policy is there
+        run: |
+          if [ "${{ vars.NUGET_TRUSTED_PUBLISHING }}" != "true" ]; then
+            echo "::notice::nuget.org skipped: the trusted publishing policy for this repository is not set up yet (OWNER-CHECKLIST.md, then the variable NUGET_TRUSTED_PUBLISHING=true)"
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - if: env.SKIP != '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: nupkg
+          path: out
+      - if: env.SKIP != '1'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: env.SKIP != '1'
+        name: nuget.org login (trusted publishing)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ExponentialCMS
+      - if: env.SKIP != '1'
+        name: Push to nuget.org, never a version that is there already
+        run: |
+          dotnet nuget push "out/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --source https://api.nuget.org/v3/index.json --skip-duplicate

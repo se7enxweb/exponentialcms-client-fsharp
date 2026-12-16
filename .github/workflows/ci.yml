@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The contract in schema/ is valid OpenAPI 3.1 and the generated code is what it generates.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openapi-spec-validator==0.7.2
+      - run: python3 scripts/validate.py
+      - run: scripts/generate.sh
+      - name: The generated client is current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then git status --short | head -40; git diff | head -80; echo "::error::run scripts/generate.sh and commit the result"; exit 1; fi
+
+  # net8.0 and netstandard2.0 on Linux and Windows, the tests, and the example against the mock server.
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build (warnings are errors)
+        run: dotnet build src/ExponentialCMS.Client.FSharp -c Release -p:ContinuousIntegrationBuild=true
+      - name: Tests
+        run: dotnet test tests/ExponentialCMS.Client.FSharp.Tests -c Release --logger "console;verbosity=normal"
+      - name: The example against the mock server
+        shell: bash
+        run: |
+          python tests/mock_server.py 8765 &
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:8765/api/content/v1/version >/dev/null && break; sleep 0.5; done
+          dotnet run --project examples/ExponentialCMS.FSharp.Example -c Release -- http://127.0.0.1:8765 2 fitness | tee run.txt
+          status=${PIPESTATUS[0]}
+          kill %1 || true
+          [ "$status" -eq 0 ]
+          grep -q 'Running in winter' run.txt
+          grep -q 'Search "fitness": 2 hits' run.txt
+      - name: Pack
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          dotnet pack src/ExponentialCMS.Client.FSharp -c Release -p:ContinuousIntegrationBuild=true -o out
+          ls -l out
+          unzip -l out/ExponentialCMS.Client.FSharp.*[0-9].nupkg
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: nupkg
+          path: out/*
+
+  reuse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: fsfe/reuse-action@v5

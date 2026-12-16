@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;netstandard2.0</TargetFrameworks>
+    <RootNamespace>ExponentialCMS.Client.FSharp</RootNamespace>
+    <AssemblyName>ExponentialCMS.Client.FSharp</AssemblyName>
+    <Version>$(ExpVersion)</Version>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <Deterministic>true</Deterministic>
+
+    <PackageId>ExponentialCMS.Client.FSharp</PackageId>
+    <Title>Exponential CMS client for F#</Title>
+    <Authors>7x (se7enx.com)</Authors>
+    <Company>7x</Company>
+    <Copyright>Copyright (c) 2026 7x (se7enx.com); Exponential Foundation and 7x</Copyright>
+    <Description>The F# client of the Exponential content REST API (/api/content/v1), generated from the kernel's OpenAPI 3.1 contract on top of ExponentialCMS.Client: F# records with options for every schema, Async and Task functions for every operation, Result with the RFC 9457 problem details instead of exceptions, ETags, and typed readers for the fields of a content. net8.0 and netstandard2.0.</Description>
+    <PackageTags>exponential;cms;headless;rest;openapi;client;content;fsharp;f#</PackageTags>
+    <PackageLicenseExpression>MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/se7enxweb/exponentialcms-client-fsharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/se7enxweb/exponentialcms-client-fsharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/se7enxweb/exponentialcms-client-fsharp/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Generated/Types.g.fs" />
+    <Compile Include="Error.fs" />
+    <Compile Include="Client.fs" />
+    <Compile Include="Runtime.fs" />
+    <Compile Include="Generated/Api.g.fs" />
+    <Compile Include="Generated/Fields.g.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The lowest FSharp.Core with task { }: the package works in every project on F# 6 or later. -->
+    <PackageReference Update="FSharp.Core" Version="6.0.7" />
+    <PackageReference Include="ExponentialCMS.Client" Version="0.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="ExponentialCMS.Client.FSharp.Tests" />
+  </ItemGroup>
+
+</Project>
