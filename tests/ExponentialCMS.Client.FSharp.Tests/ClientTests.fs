@@ -13,7 +13,7 @@ let run (a: Async<'t>) = Async.RunSynchronously a
 
 [<Fact>]
 let ``getContent gives the content as a record`` () =
-    let handler = StubHandler(fun _ -> ok (fixture "content.json"))
+    let handler = new StubHandler(fun _ -> ok (fixture "content.json"))
     use client = client handler
 
     match Api.getContent client 57L |> run with
@@ -31,7 +31,7 @@ let ``getContent gives the content as a record`` () =
 
 [<Fact>]
 let ``the fields of a content are read as types of the contract`` () =
-    use client = client (StubHandler(fun _ -> ok (fixture "content.json")))
+    use client = client (new StubHandler(fun _ -> ok (fixture "content.json")))
     let content =
         match Api.getContent client 57L |> run with
         | Ok c -> c
@@ -49,7 +49,7 @@ let ``the fields of a content are read as types of the contract`` () =
 
 [<Fact>]
 let ``listChildren sends the optional parameters and gives the page`` () =
-    let handler = StubHandler(fun _ -> ok (fixture "page.json"))
+    let handler = new StubHandler(fun _ -> ok (fixture "page.json"))
     use client = client handler
 
     let options =
@@ -73,7 +73,7 @@ let ``listChildren sends the optional parameters and gives the page`` () =
 
 [<Fact>]
 let ``the Response variant gives the headers`` () =
-    use client = client (StubHandler(fun _ -> ok (fixture "version.json")))
+    use client = client (new StubHandler(fun _ -> ok (fixture "version.json")))
 
     match Api.getVersionResponse GetVersionOptions.Default client |> run with
     | Ok response ->
@@ -85,7 +85,7 @@ let ``the Response variant gives the headers`` () =
 
 [<Fact>]
 let ``a 304 is NotModified`` () =
-    let handler = StubHandler(fun _ -> new HttpResponseMessage(HttpStatusCode.NotModified))
+    let handler = new StubHandler(fun _ -> new HttpResponseMessage(HttpStatusCode.NotModified))
     use client = client handler
     let options = { GetContentOptions.Default with IfNoneMatch = Some "\"v1\"" }
 
@@ -99,7 +99,7 @@ let ``a problem answer is an ApiError`` () =
     let body =
         """{"type":"about:blank","title":"Not found","status":404,"code":"not_found","detail":"No content 9","requestId":"r-1"}"""
 
-    use client = client (StubHandler(fun _ -> json HttpStatusCode.NotFound "application/problem+json" body))
+    use client = client (new StubHandler(fun _ -> json HttpStatusCode.NotFound "application/problem+json" body))
 
     match TaskApi.getContent client 9L CancellationToken.None |> Async.AwaitTask |> run with
     | Error(ApiError e as error) ->
@@ -117,7 +117,7 @@ let ``a 429 carries Retry-After`` () =
         r.Headers.RetryAfter <- Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds 30.)
         r
 
-    use client = client (StubHandler respond)
+    use client = client (new StubHandler(respond))
 
     match Api.search client "fitness" |> run with
     | Error(ApiError e) ->
@@ -127,7 +127,7 @@ let ``a 429 carries Retry-After`` () =
 
 [<Fact>]
 let ``an answer that is not the JSON of the contract is Decode`` () =
-    use client = client (StubHandler(fun _ -> ok """{"id": "not a number"}"""))
+    use client = client (new StubHandler(fun _ -> ok """{"id": "not a number"}"""))
 
     match Api.getContent client 57L |> run with
     | Error(Decode _) -> ()
@@ -135,7 +135,7 @@ let ``an answer that is not the JSON of the contract is Decode`` () =
 
 [<Fact>]
 let ``a failed connection is Transport`` () =
-    use client = client (StubHandler(fun _ -> raise (HttpRequestException "connection refused")))
+    use client = client (new StubHandler(fun _ -> raise (HttpRequestException "connection refused")))
 
     match Api.getVersion client |> run with
     | Error(Transport e) -> Assert.Equal("connection refused", e.Message)
@@ -145,7 +145,7 @@ let ``a failed connection is Transport`` () =
 let ``a cancellation the caller asked for is raised`` () =
     use cts = new CancellationTokenSource()
     cts.Cancel()
-    use client = client (StubHandler(fun _ -> ok (fixture "version.json")))
+    use client = client (new StubHandler(fun _ -> ok (fixture "version.json")))
 
     Assert.ThrowsAny<OperationCanceledException>(fun () ->
         TaskApi.getVersion client cts.Token |> fun t -> t.GetAwaiter().GetResult() |> ignore)
@@ -153,7 +153,7 @@ let ``a cancellation the caller asked for is raised`` () =
 
 [<Fact>]
 let ``the client sends the API key as a bearer token`` () =
-    let handler = StubHandler(fun _ -> ok (fixture "version.json"))
+    let handler = new StubHandler(fun _ -> ok (fixture "version.json"))
     let http = new HttpClient(handler)
     use client = Client.ofHttpClient http { Client.config "https://www.example.com/" with ApiKey = Some "expk_test" }
 
