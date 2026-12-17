@@ -529,6 +529,8 @@ for name in classes:
         fail(f"Fields.{fn} is taken")
     out.append(f"    /// A field whose value is a {fs}.\n    let {fn} (identifier: string) (fields: Map<string, JsonElement>) : {fs} option =\n"
                f"        read {CS}ExponentialJsonContext.Default.{name} Convert.of{name} identifier fields\n")
+    if any(camel(fs_name(other)) == camel(fs) + "List" for other in classes):
+        continue  # the name is the reader of a record (ContentClassList), which comes first
     out.append(f"    /// A field whose value is a list of {fs}.\n"
                f"    let {camel(fs)}List (identifier: string) (fields: Map<string, JsonElement>) : {fs} list option =\n"
                f"        read {CS}ExponentialJsonContext.Default.List{name} (Convert.listOf Convert.of{name}) identifier fields\n")

@@ -5,7 +5,6 @@ open System
 open System.Net.Http
 open System.Runtime.ExceptionServices
 open System.Text.Json
-open System.Threading
 open System.Threading.Tasks
 
 /// Sends the calls of the generated operations and turns their answers and exceptions into results.
@@ -26,7 +25,7 @@ module internal Runtime =
         | _ -> ProblemKind.Other
 
     /// The error of an exception of the .NET client; None for an exception that is not one (it is raised again).
-    let classify (ct: CancellationToken) (e: exn) : ExponentialError option =
+    let classify (ct: System.Threading.CancellationToken) (e: exn) : ExponentialError option =
         let e =
             match e with
             | :? AggregateException as a when a.InnerExceptions.Count = 1 -> a.InnerException
@@ -68,8 +67,8 @@ module internal Runtime =
     /// Sends a call and converts its answer; the exceptions of the client become errors, except a cancellation the
     /// caller asked for.
     let send
-        (ct: CancellationToken)
-        (call: CancellationToken -> Task<global.ExponentialCMS.Client.ExponentialResponse<'c>>)
+        (ct: System.Threading.CancellationToken)
+        (call: System.Threading.CancellationToken -> Task<global.ExponentialCMS.Client.ExponentialResponse<'c>>)
         (convert: 'c -> 't)
         : Task<Result<Response<'t>, ExponentialError>> =
         task {

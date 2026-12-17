@@ -88,10 +88,6 @@ module Fields =
     let contentClass (identifier: string) (fields: Map<string, JsonElement>) : ContentClass option =
         read global.ExponentialCMS.Client.ExponentialJsonContext.Default.ContentClass Convert.ofContentClass identifier fields
 
-    /// A field whose value is a list of ContentClass.
-    let contentClassList (identifier: string) (fields: Map<string, JsonElement>) : ContentClass list option =
-        read global.ExponentialCMS.Client.ExponentialJsonContext.Default.ListContentClass (Convert.listOf Convert.ofContentClass) identifier fields
-
     /// A field whose value is a ContentClassField.
     let contentClassField (identifier: string) (fields: Map<string, JsonElement>) : ContentClassField option =
         read global.ExponentialCMS.Client.ExponentialJsonContext.Default.ContentClassField Convert.ofContentClassField identifier fields
