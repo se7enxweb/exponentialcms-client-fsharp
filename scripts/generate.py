@@ -50,7 +50,11 @@ KEYWORDS = {"abstract", "and", "as", "assert", "base", "begin", "class", "defaul
             "global", "if", "in", "inherit", "inline", "interface", "internal", "lazy", "let", "match", "member", "module",
             "mutable", "namespace", "new", "not", "null", "of", "open", "or", "override", "private", "public", "rec",
             "return", "select", "sig", "static", "struct", "then", "to", "true", "try", "type", "upcast", "use", "val",
-            "void", "when", "while", "with", "yield", "const", "include", "process", "params", "parallel"}
+            "void", "when", "while", "with", "yield", "const", "include", "process", "params", "parallel",
+            # reserved for future use, or reserved because of OCaml
+            "atomic", "break", "checked", "component", "constraint", "constructor", "continue", "eager", "event",
+            "functor", "method", "mixin", "object", "protected", "pure", "sealed", "tailcall", "trait", "virtual",
+            "volatile", "asr", "land", "lor", "lsl", "lsr", "lxor", "mod", "sig"}
 
 doc = json.load(open(CONTRACT, encoding="utf-8"))
 schemas = doc.get("components", {}).get("schemas", {})
