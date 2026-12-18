@@ -5680,7 +5680,7 @@ module Api =
     let migrationsResponse (options: MigrationsOptions) (client: ExponentialClient) : Async<Result<Response<JsonElement>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.MigrationsWithResponseAsync(state = (Option.toObj options.State), source = (Option.toObj options.Source), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.MigrationsWithResponseAsync(state = (Option.toObj options.State), source = (Option.toObj options.Source), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id |> Async.AwaitTask
         }
 
     /// The migrations found for the environment, the upgrade steps of the kernel first, with their state (policy migration/read).
@@ -5701,7 +5701,7 @@ module Api =
     let migrationRunsResponse (options: MigrationRunsOptions) (client: ExponentialClient) : Async<Result<Response<JsonElement>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.MigrationRunsWithResponseAsync(limit = (Option.toObj options.Limit), offset = (Option.toObj options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.MigrationRunsWithResponseAsync(limit = (Option.toObj options.Limit), offset = (Option.toObj options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id |> Async.AwaitTask
         }
 
     /// The latest runs of migrations, newest first (policy migration/read).
@@ -5722,7 +5722,7 @@ module Api =
     let migrationRunResponse (options: MigrationRunOptions) (client: ExponentialClient) (id: string) : Async<Result<Response<JsonElement>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.MigrationRunWithResponseAsync(id, ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.MigrationRunWithResponseAsync(id, ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id |> Async.AwaitTask
         }
 
     /// One run of migrations and the migrations it wrote (policy migration/read; null without it or when there is no such run).
@@ -5743,7 +5743,7 @@ module Api =
     let migrationStatusResponse (options: MigrationStatusOptions) (client: ExponentialClient) : Async<Result<Response<JsonElement>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.MigrationStatusWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.MigrationStatusWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id |> Async.AwaitTask
         }
 
     /// The state of the migrations of the installation (policy migration/read; null without it).
@@ -6202,7 +6202,7 @@ module Api =
     let getOpenApiDocumentResponse (options: GetOpenApiDocumentOptions) (client: ExponentialClient) : Async<Result<Response<JsonElement>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.GetOpenApiDocumentWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.GetOpenApiDocumentWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id |> Async.AwaitTask
         }
 
     /// This document (also at /api/openapi.json).
@@ -9802,7 +9802,7 @@ module TaskApi =
     /// Optional: part of the feature set migration; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let migrationsResponse (options: MigrationsOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<JsonElement>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.MigrationsWithResponseAsync(state = (Option.toObj options.State), source = (Option.toObj options.Source), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id
+        Runtime.send cancellationToken (fun ct -> client.MigrationsWithResponseAsync(state = (Option.toObj options.State), source = (Option.toObj options.Source), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id
 
     /// The migrations found for the environment, the upgrade steps of the kernel first, with their state (policy migration/read).
     /// With the optional parameters (GET /migration); NotModified when IfNoneMatch is still current.
@@ -9820,7 +9820,7 @@ module TaskApi =
     /// Optional: part of the feature set migration; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let migrationRunsResponse (options: MigrationRunsOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<JsonElement>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.MigrationRunsWithResponseAsync(limit = (Option.toObj options.Limit), offset = (Option.toObj options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id
+        Runtime.send cancellationToken (fun ct -> client.MigrationRunsWithResponseAsync(limit = (Option.toObj options.Limit), offset = (Option.toObj options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id
 
     /// The latest runs of migrations, newest first (policy migration/read).
     /// With the optional parameters (GET /migration/runs); NotModified when IfNoneMatch is still current.
@@ -9838,7 +9838,7 @@ module TaskApi =
     /// Optional: part of the feature set migration; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let migrationRunResponse (options: MigrationRunOptions) (client: ExponentialClient) (id: string) (cancellationToken: CancellationToken) : Task<Result<Response<JsonElement>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.MigrationRunWithResponseAsync(id, ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id
+        Runtime.send cancellationToken (fun ct -> client.MigrationRunWithResponseAsync(id, ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id
 
     /// One run of migrations and the migrations it wrote (policy migration/read; null without it or when there is no such run).
     /// With the optional parameters (GET /migration/runs/{id}); NotModified when IfNoneMatch is still current.
@@ -9856,7 +9856,7 @@ module TaskApi =
     /// Optional: part of the feature set migration; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let migrationStatusResponse (options: MigrationStatusOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<JsonElement>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.MigrationStatusWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id
+        Runtime.send cancellationToken (fun ct -> client.MigrationStatusWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id
 
     /// The state of the migrations of the installation (policy migration/read; null without it).
     /// With the optional parameters (GET /migration/status); NotModified when IfNoneMatch is still current.
@@ -10249,7 +10249,7 @@ module TaskApi =
     /// This document (also at /api/openapi.json).
     /// With the status and the headers of the answer (GET /openapi.json).
     let getOpenApiDocumentResponse (options: GetOpenApiDocumentOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<JsonElement>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.GetOpenApiDocumentWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) id
+        Runtime.send cancellationToken (fun ct -> client.GetOpenApiDocumentWithResponseAsync(ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Operators.id
 
     /// This document (also at /api/openapi.json).
     /// With the optional parameters (GET /openapi.json); NotModified when IfNoneMatch is still current.
