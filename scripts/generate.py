@@ -6,8 +6,10 @@ Writes src/ExponentialCMS.Client.FSharp/Generated/:
 - Types.g.fs  an F# record for every schema of the contract (option for what may be null or missing, list for arrays,
               Map for objects of free keys), modules of the string values the contract names, and the internal
               conversions from the classes of the .NET client ExponentialCMS.Client;
-- Api.g.fs    the enumerations of the parameters as unions, an options record per operation, and every operation as
-              functions of the modules Api (Async) and TaskApi (Task), each giving Result<_, ExponentialError>;
+- Api.g.fs    the enumerations of the parameters as unions, an options record per operation, and every operation (GET,
+              POST, PUT, PATCH, DELETE; a JSON request body is the request class of ExponentialCMS.Client) as
+              functions of the modules Api (Async) and TaskApi (Task), each giving Result<_, ExponentialError>, and
+              resolve, which sends a URL alias as urlAlias and path;
 - Fields.g.fs a reader per value type for the fields of a content (Fields.image "image" content).
 
 The F# layer calls ExponentialCMS.Client, which is generated from the same contract by the same naming rules
@@ -22,7 +24,11 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONTRACT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "schema", "exponential-core.openapi.json")
+# CONTRACT=core|extended picks the kernel document, as in scripts/sync-contract.sh (default extended)
+CONTRACT_NAME = os.environ.get("CONTRACT", "extended")
+if CONTRACT_NAME not in ("core", "extended"):
+    sys.exit(f"FAIL CONTRACT={CONTRACT_NAME}: use core or extended")
+CONTRACT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "schema", f"exponential-{CONTRACT_NAME}.openapi.json")
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "src", "ExponentialCMS.Client.FSharp", "Generated")
 NAMESPACE = "ExponentialCMS.Client.FSharp"
 CS = "global.ExponentialCMS.Client."
@@ -37,13 +43,18 @@ PARAMETER_ENUM_NAMES = {"Sort": "SortField", "Order": "SortOrder"}
 PARAMETER_NAMES = {"class": "classes"}
 SCHEMA_KEYS = {"type", "properties", "required", "items", "enum", "allOf", "oneOf", "anyOf", "$ref", "description",
                "format", "minimum", "maximum", "deprecated", "example", "examples", "title", "default",
-               "additionalProperties", "nullable", "const", "minItems", "maxItems", "pattern", "minLength", "maxLength"}
+               "additionalProperties", "nullable", "const", "minItems", "maxItems", "pattern", "minLength", "maxLength",
+               "uniqueItems", "exclusiveMinimum", "exclusiveMaximum", "readOnly", "writeOnly"}
 KEYWORDS = {"abstract", "and", "as", "assert", "base", "begin", "class", "default", "delegate", "do", "done", "downcast",
             "downto", "elif", "else", "end", "exception", "extern", "false", "finally", "fixed", "for", "fun", "function",
             "global", "if", "in", "inherit", "inline", "interface", "internal", "lazy", "let", "match", "member", "module",
             "mutable", "namespace", "new", "not", "null", "of", "open", "or", "override", "private", "public", "rec",
             "return", "select", "sig", "static", "struct", "then", "to", "true", "try", "type", "upcast", "use", "val",
-            "void", "when", "while", "with", "yield", "const", "include", "process", "params", "parallel"}
+            "void", "when", "while", "with", "yield", "const", "include", "process", "params", "parallel",
+            # reserved for future use, or reserved because of OCaml
+            "atomic", "break", "checked", "component", "constraint", "constructor", "continue", "eager", "event",
+            "functor", "method", "mixin", "object", "protected", "pure", "sealed", "tailcall", "trait", "virtual",
+            "volatile", "asr", "land", "lor", "lsl", "lsr", "lxor", "mod", "sig"}
 
 doc = json.load(open(CONTRACT, encoding="utf-8"))
 schemas = doc.get("components", {}).get("schemas", {})
@@ -116,7 +127,7 @@ def split_nullable(schema, where):
         options = schema.get("oneOf") or schema.get("anyOf")
         rest = [o for o in options if o.get("type") != "null"]
         if len(rest) != 1:
-            fail(f"{where}: a oneOf/anyOf of {len(rest)} alternatives other than null")
+            return {}, len(rest) != len(options)  # several shapes: a JsonElement, as in ExponentialCMS.Client
         merged = dict(rest[0])
         if "description" in schema:
             merged.setdefault("description", schema["description"])
@@ -124,10 +135,8 @@ def split_nullable(schema, where):
     t = schema.get("type")
     if isinstance(t, list):
         rest = [x for x in t if x != "null"]
-        if len(rest) != 1:
-            fail(f"{where}: the type list {t}")
         s = dict(schema)
-        s["type"] = rest[0]
+        s["type"] = rest[0] if len(rest) == 1 else None  # several types: a JsonElement
         return s, "null" in t
     return schema, False
 
@@ -166,9 +175,6 @@ def ir_of(schema, owner, prop, where):
             name = owner + pascal(prop)
             add_class(name, schema, where)
             return ("ref", name), nullable
-        extra = schema.get("additionalProperties", True)
-        if extra not in (True, {}) and not isinstance(extra, dict):
-            fail(f"{where}: additionalProperties {extra!r}")
         return ("dict",), nullable
     if t is None and not schema.get("properties"):
         return ("json",), nullable
@@ -262,7 +268,7 @@ def conv_expr(ir, nullable, expr):
 
 
 HEADER = f"""// <auto-generated>
-// Generated by scripts/generate.py from the Exponential core contract (schema {schema_hash}). Do not edit.
+// Generated by scripts/generate.py from the Exponential {CONTRACT_NAME} contract (schema {schema_hash}). Do not edit.
 // SPDX-License-Identifier: MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later
 // </auto-generated>
 """
@@ -328,8 +334,8 @@ for path, item in doc.get("paths", {}).items():
     for method, op in item.items():
         if method == "parameters":
             continue
-        if method != "get":
-            fail(f"{method.upper()} {path}: the generator knows GET only")
+        if method not in ("get", "post", "put", "patch", "delete"):
+            fail(f"{method.upper()} {path}: the generator does not know the method")
         params = []
         for raw in item.get("parameters", []) + op.get("parameters", []):
             ref = raw.get("$ref", "")
@@ -352,20 +358,30 @@ for path, item in doc.get("paths", {}).items():
                 kind = ("long",) if p["name"].endswith("Id") else ("int",)
             elif schema.get("type") == "boolean":
                 kind = ("bool",)
-            elif schema.get("type") == "string":
-                kind = ("str",)
+            elif schema.get("type") == "array":
+                kind = ("list",)  # a string of ExponentialCMS.Client, comma separated
             else:
-                fail(f"{op['operationId']}.{p['name']}: the type {schema.get('type')!r}")
+                kind = ("str",)  # a string, as in ExponentialCMS.Client
             params.append({"wire": p["name"], "in": p["in"], "name": name, "kind": kind,
                            "required": bool(p.get("required")) or p["in"] == "path", "description": p.get("description", "")})
+        body = None
+        if op.get("requestBody"):
+            # the request class of ExponentialCMS.Client: the schema's class, or <Operation>Request
+            body_schema = op["requestBody"].get("content", {}).get("application/json", {}).get("schema")
+            if body_schema is None:
+                fail(f"{op['operationId']}: only application/json request bodies are known")
+            body = {"type": ref_name(body_schema["$ref"]) if "$ref" in body_schema else pascal(op["operationId"]) + "Request",
+                    "required": bool(op["requestBody"].get("required")),
+                    "description": op["requestBody"].get("description", "")}
         ok = op.get("responses", {}).get("200", {})
         schema = ok.get("content", {}).get("application/json", {}).get("schema", {})
         result = ref_name(schema["$ref"]) if "$ref" in schema else None
-        operations.append({"id": op["operationId"], "path": path, "params": sorted(params, key=lambda p: not p["required"]),
+        operations.append({"id": op["operationId"], "path": path, "method": method.upper(), "body": body,
+                           "params": sorted(params, key=lambda p: not p["required"]),
                            "summary": op.get("summary", "") or op["operationId"], "description": op.get("description", ""),
                            "result": result, "notModified": "304" in op.get("responses", {})})
 
-PARAM_TYPES = {"long": "int64", "int": "int", "bool": "bool", "str": "string"}
+PARAM_TYPES = {"long": "int64", "int": "int", "bool": "bool", "str": "string", "list": "string list"}
 
 
 def param_type(p):
@@ -380,16 +396,21 @@ for name, (description, values) in enums.items():
 for op in operations:
     name = pascal(op["id"]) + "Options"
     optional = [p for p in op["params"] if not p["required"]]
-    out.append(f"/// The optional parameters of {op['id']} (GET {op['path']}); start from {name}.Default.\ntype {name} =\n    {{")
+    out.append(f"/// The optional parameters of {op['id']} ({op['method']} {op['path']}); start from {name}.Default.\ntype {name} =\n    {{")
     for p in optional:
         out.append(f"{doc_lines(p['description'], '      ')}\n      {ident(pascal(p['name']))}: {param_type(p)} option")
+    body = op["body"]
+    if body and not body["required"]:
+        out.append(f"      /// The JSON request body.\n      Body: {CS}{body['type']} option")
     if op["notModified"]:
         out.append("      /// The ETag of an answer the caller has: when it is still current, the answer is NotModified.\n"
                    "      IfNoneMatch: string option")
-    if not optional and not op["notModified"]:
+    optional_body = bool(body and not body["required"])
+    if not optional and not op["notModified"] and not optional_body:
         out.append("      /// Nothing to set.\n      Unused: unit")
     out.append("    }")
-    defaults = [f"{ident(pascal(p['name']))} = None" for p in optional] + (["IfNoneMatch = None"] if op["notModified"] else [])
+    defaults = [f"{ident(pascal(p['name']))} = None" for p in optional] + (["Body = None"] if optional_body else []) + (
+        ["IfNoneMatch = None"] if op["notModified"] else [])
     defaults = defaults or ["Unused = ()"]
     out.append(f"    /// No optional parameter set.\n    static member Default: {name} = {{ " + "; ".join(defaults) + " }\n")
 
@@ -402,22 +423,33 @@ for name, (description, values) in enums.items():
 
 def call(op, client="client"):
     args = []
-    for p in op["params"]:
+    body = op["body"]
+    required_count = len([p for p in op["params"] if p["required"]])
+    for i, p in enumerate(op["params"] + [None]):
+        if body and i == required_count:
+            # the request body follows the required parameters, as in ExponentialCMS.Client
+            args.append("body" if body["required"] else "body = Option.toObj options.Body")
+        if p is None:
+            break
         n = ident(p["name"])
         if p["required"]:
             if p["kind"][0] == "enum":
                 args.append(f"Parameters.{camel(p['kind'][1])} {n}")
+            elif p["kind"][0] == "list":
+                args.append(f"System.String.Join(\",\", {n})")
             else:
                 args.append(n)
             continue
         field = f"options.{ident(pascal(p['name']))}"
-        if p["kind"][0] == "enum":
+        if p["kind"][0] == "list":
+            value = f"(match {field} with Some items -> System.String.Join(\",\", items) | None -> null)"
+        elif p["kind"][0] == "enum":
             value = f"(Option.toNullable (Option.map Parameters.{camel(p['kind'][1])} {field}))"
         elif p["kind"][0] == "str":
             value = f"(Option.toObj {field})"
         else:
             value = f"(Option.toNullable {field})"
-        args.append(f"{p['name']} = {value}")
+        args.append(f"{ident(p['name'])} = {value}")
     if op["notModified"]:
         args.append("ifNoneMatch = (Option.toObj options.IfNoneMatch)")
     args.append("cancellationToken = ct")
@@ -425,11 +457,17 @@ def call(op, client="client"):
 
 
 def signature(op):
-    return " ".join(f"({ident(p['name'])}: {param_type(p)})" for p in op["params"] if p["required"])
+    parts = [f"({ident(p['name'])}: {param_type(p)})" for p in op["params"] if p["required"]]
+    if op["body"] and op["body"]["required"]:
+        parts.append(f"(body: {CS}{op['body']['type']})")
+    return " ".join(parts)
 
 
 def args_of(op):
-    return " ".join(ident(p["name"]) for p in op["params"] if p["required"])
+    parts = [ident(p["name"]) for p in op["params"] if p["required"]]
+    if op["body"] and op["body"]["required"]:
+        parts.append("body")
+    return " ".join(parts)
 
 
 def fs_result(op):
@@ -437,7 +475,7 @@ def fs_result(op):
 
 
 def converter(op):
-    return f"Convert.of{op['result']}" if op["result"] else "id"
+    return f"Convert.of{op['result']}" if op["result"] else "Operators.id"  # a parameter can be named id
 
 
 for module, wrap, ret, tail, tail_args in (
@@ -460,7 +498,7 @@ for module, wrap, ret, tail, tail_args in (
         t = fs_result(op)
         summary = doc_lines(op["summary"], "    ")
         remarks = (f"\n    /// <remarks>\n{doc_lines(op['description'], '    ')}\n    /// </remarks>") if op["description"] else ""
-        what = f"GET {op['path']}"
+        what = f"{op['method']} {op['path']}"
         if module == "Api":
             body = (f"        async {{\n            let! ct = Async.CancellationToken\n"
                     f"            return! Runtime.send ct (fun ct -> {call(op)}) {converter(op)} |> Async.AwaitTask\n        }}")
@@ -479,6 +517,15 @@ for module, wrap, ret, tail, tail_args in (
         out.append(f"{summary}\n    /// ({what})\n"
                    f"    let {fn} (client: ExponentialClient){sig}{tail} : {ret}<Result<{t}, ExponentialError>> =\n"
                    f"        {fn}With {opts}.Default client{args}{tail_args}\n")
+    resolve = next((op for op in operations if op["id"] == "resolvePath"), None)
+    if resolve:
+        if any(p["required"] for p in resolve["params"]) or {"urlAlias", "path"} - {p["wire"] for p in resolve["params"]}:
+            fail("resolvePath does not take urlAlias and path as optional parameters")
+        opts = "{ ResolvePathOptions.Default with UrlAlias = Some urlAlias; Path = Some urlAlias }"
+        out.append("    /// The content at a URL alias of the site (GET /resolve): the alias is sent as urlAlias and as the\n"
+                   "    /// deprecated path; current kernels take urlAlias, older ones require path.\n"
+                   f"    let resolve (client: ExponentialClient) (urlAlias: string){tail} : {ret}<Result<Content, ExponentialError>> =\n"
+                   f"        resolvePathWith {opts} client{tail_args}\n")
 api_fs = "\n".join(out)
 
 # Fields.g.fs

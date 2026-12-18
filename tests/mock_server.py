@@ -152,7 +152,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 children = [c for c in ITEMS if c["location"]["parentId"] == location_id and c is not item]
                 return self.send(200, page(filter_classes(children, query), query, self.path))
         if route == ["resolve"]:
-            wanted = "/" + query.get("path", [""])[0].strip("/")
+            wanted = "/" + (query.get("urlAlias") or query.get("path") or [""])[0].strip("/")
             for item in ITEMS:
                 if item["url"] == wanted:
                     return self.send(200, item, etag=f'"c{item["id"]}"')

@@ -41,7 +41,7 @@
   <ItemGroup>
     <!-- The lowest FSharp.Core with task { }: the package works in every project on F# 6 or later. -->
     <PackageReference Update="FSharp.Core" Version="6.0.7" />
-    <PackageReference Include="ExponentialCMS.Client" Version="0.0.1" />
+    <PackageReference Include="ExponentialCMS.Client" Version="0.0.3" />
   </ItemGroup>
 
   <ItemGroup>

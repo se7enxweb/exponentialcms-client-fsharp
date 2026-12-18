@@ -14,9 +14,19 @@ open ExponentialCMS.Client.FSharp
 type StubHandler(respond: HttpRequestMessage -> HttpResponseMessage) =
     inherit HttpMessageHandler()
     member val Requests = ResizeArray<HttpRequestMessage>()
+    /// The body of each request as text ("" without one), read before the client disposes of it.
+    member val Bodies = ResizeArray<string>()
 
     override this.SendAsync(request: HttpRequestMessage, _: CancellationToken) =
         this.Requests.Add request
+
+        this.Bodies.Add(
+            if isNull request.Content then
+                ""
+            else
+                request.Content.ReadAsStringAsync().Result
+        )
+
         Task.FromResult(respond request)
 
 let fixture name =
@@ -30,7 +40,7 @@ let json (status: HttpStatusCode) (mediaType: string) (body: string) =
 let ok body =
     let r = json HttpStatusCode.OK "application/json" body
     r.Headers.ETag <- Headers.EntityTagHeaderValue("\"v1\"")
-    r.Headers.Add("X-Exponential-Schema", "da5fb4df49c5")
+    r.Headers.Add("X-Exponential-Schema", Contract.SchemaHash)
     r
 
 /// A client of https://www.example.com whose requests go to the handler.
