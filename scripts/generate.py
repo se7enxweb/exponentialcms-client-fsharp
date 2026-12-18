@@ -445,7 +445,7 @@ def call(op, client="client"):
             value = f"(Option.toObj {field})"
         else:
             value = f"(Option.toNullable {field})"
-        args.append(f"{p['name']} = {value}")
+        args.append(f"{ident(p['name'])} = {value}")
     if op["notModified"]:
         args.append("ifNoneMatch = (Option.toObj options.IfNoneMatch)")
     args.append("cancellationToken = ct")
