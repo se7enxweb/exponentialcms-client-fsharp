@@ -40,7 +40,7 @@ let json (status: HttpStatusCode) (mediaType: string) (body: string) =
 let ok body =
     let r = json HttpStatusCode.OK "application/json" body
     r.Headers.ETag <- Headers.EntityTagHeaderValue("\"v1\"")
-    r.Headers.Add("X-Exponential-Schema", "da5fb4df49c5")
+    r.Headers.Add("X-Exponential-Schema", Contract.SchemaHash)
     r
 
 /// A client of https://www.example.com whose requests go to the handler.
