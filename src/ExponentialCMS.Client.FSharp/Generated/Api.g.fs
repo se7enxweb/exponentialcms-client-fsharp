@@ -3325,7 +3325,7 @@ module Api =
     let auditEventsResponse (options: AuditEventsOptions) (client: ExponentialClient) : Async<Result<Response<AuditEvents>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), ``object`` = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents |> Async.AwaitTask
         }
 
     /// Audit events, newest first, with the filters of the audit console.
@@ -5350,7 +5350,7 @@ module Api =
     let linksListResponse (options: LinksListOptions) (client: ExponentialClient) : Async<Result<Response<LinksList>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.LinksListWithResponseAsync(valid = (Option.toNullable options.Valid), checked = (Option.toNullable (Option.map Parameters.linksListChecked options.Checked)), q = (Option.toObj options.Q), sort = (Option.toNullable (Option.map Parameters.linksListSort options.Sort)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofLinksList |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.LinksListWithResponseAsync(valid = (Option.toNullable options.Valid), ``checked`` = (Option.toNullable (Option.map Parameters.linksListChecked options.Checked)), q = (Option.toObj options.Q), sort = (Option.toNullable (Option.map Parameters.linksListSort options.Sort)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofLinksList |> Async.AwaitTask
         }
 
     /// The external links of published content, by state and text.
@@ -7786,7 +7786,7 @@ module TaskApi =
     /// Optional: part of the feature set audit; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let auditEventsResponse (options: AuditEventsOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<AuditEvents>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents
+        Runtime.send cancellationToken (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), ``object`` = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents
 
     /// Audit events, newest first, with the filters of the audit console.
     /// With the optional parameters (GET /audit/events); NotModified when IfNoneMatch is still current.
@@ -9520,7 +9520,7 @@ module TaskApi =
     /// Optional: part of the feature set links; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let linksListResponse (options: LinksListOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<LinksList>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.LinksListWithResponseAsync(valid = (Option.toNullable options.Valid), checked = (Option.toNullable (Option.map Parameters.linksListChecked options.Checked)), q = (Option.toObj options.Q), sort = (Option.toNullable (Option.map Parameters.linksListSort options.Sort)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofLinksList
+        Runtime.send cancellationToken (fun ct -> client.LinksListWithResponseAsync(valid = (Option.toNullable options.Valid), ``checked`` = (Option.toNullable (Option.map Parameters.linksListChecked options.Checked)), q = (Option.toObj options.Q), sort = (Option.toNullable (Option.map Parameters.linksListSort options.Sort)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofLinksList
 
     /// The external links of published content, by state and text.
     /// With the optional parameters (GET /links); NotModified when IfNoneMatch is still current.
