@@ -3325,7 +3325,7 @@ module Api =
     let auditEventsResponse (options: AuditEventsOptions) (client: ExponentialClient) : Async<Result<Response<AuditEvents>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), to = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents |> Async.AwaitTask
         }
 
     /// Audit events, newest first, with the filters of the audit console.
@@ -3739,7 +3739,7 @@ module Api =
     let collaborationItemsResponse (options: CollaborationItemsOptions) (client: ExponentialClient) : Async<Result<Response<CollaborationItems>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.CollaborationItemsWithResponseAsync(groupId = (Option.toNullable options.GroupId), status = (Option.toNullable (Option.map Parameters.collaborationItemsStatus options.Status)), role = (Option.toNullable (Option.map Parameters.collaborationItemsRole options.Role)), type = (Option.toObj options.Type), read = (Option.toNullable (Option.map Parameters.collaborationItemsRead options.Read)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofCollaborationItems |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.CollaborationItemsWithResponseAsync(groupId = (Option.toNullable options.GroupId), status = (Option.toNullable (Option.map Parameters.collaborationItemsStatus options.Status)), role = (Option.toNullable (Option.map Parameters.collaborationItemsRole options.Role)), ``type`` = (Option.toObj options.Type), read = (Option.toNullable (Option.map Parameters.collaborationItemsRead options.Read)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofCollaborationItems |> Async.AwaitTask
         }
 
     /// The requester's collaboration items by group, state, role, type and read state, newest first.
@@ -4510,7 +4510,7 @@ module Api =
     let editorialInboxResponse (options: EditorialInboxOptions) (client: ExponentialClient) : Async<Result<Response<EditorialInbox>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.EditorialInboxWithResponseAsync(status = (Option.toNullable (Option.map Parameters.editorialInboxStatus options.Status)), role = (Option.toNullable (Option.map Parameters.editorialInboxRole options.Role)), type = (Option.toObj options.Type), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialInbox |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.EditorialInboxWithResponseAsync(status = (Option.toNullable (Option.map Parameters.editorialInboxStatus options.Status)), role = (Option.toNullable (Option.map Parameters.editorialInboxRole options.Role)), ``type`` = (Option.toObj options.Type), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialInbox |> Async.AwaitTask
         }
 
     /// The collaboration inbox of the requester: approvals and other items, newest first.
@@ -4636,7 +4636,7 @@ module Api =
     let editorialDiffResponse (options: EditorialDiffOptions) (client: ExponentialClient) (objectId: int64) (from: int) : Async<Result<Response<EditorialDiff>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.EditorialDiffWithResponseAsync(objectId, from, to = (Option.toNullable options.To), language = (Option.toObj options.Language), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialDiff |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.EditorialDiffWithResponseAsync(objectId, from, ``to`` = (Option.toNullable options.To), language = (Option.toObj options.Language), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialDiff |> Async.AwaitTask
         }
 
     /// The field-wise difference of two versions of an object.
@@ -5806,7 +5806,7 @@ module Api =
     let notificationsListResponse (options: NotificationsListOptions) (client: ExponentialClient) : Async<Result<Response<NotificationsPage>, ExponentialError>> =
         async {
             let! ct = Async.CancellationToken
-            return! Runtime.send ct (fun ct -> client.NotificationsListWithResponseAsync(type = (Option.toObj options.Type), source = (Option.toObj options.Source), state = (Option.toNullable (Option.map Parameters.notificationsListState options.State)), from = (Option.toObj options.From), to = (Option.toObj options.To), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofNotificationsPage |> Async.AwaitTask
+            return! Runtime.send ct (fun ct -> client.NotificationsListWithResponseAsync(``type`` = (Option.toObj options.Type), source = (Option.toObj options.Source), state = (Option.toNullable (Option.map Parameters.notificationsListState options.State)), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofNotificationsPage |> Async.AwaitTask
         }
 
     /// The requester's notifications, newest first.
@@ -7786,7 +7786,7 @@ module TaskApi =
     /// Optional: part of the feature set audit; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let auditEventsResponse (options: AuditEventsOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<AuditEvents>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), to = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents
+        Runtime.send cancellationToken (fun ct -> client.AuditEventsWithResponseAsync(channel = (Option.toObj options.Channel), name = (Option.toObj options.Name), user = (Option.toObj options.User), login = (Option.toObj options.Login), object = (Option.toObj options.Object), target = (Option.toObj options.Target), result = (Option.toObj options.Result), severity = (Option.toObj options.Severity), request = (Option.toObj options.Request), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), q = (Option.toObj options.Q), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofAuditEvents
 
     /// Audit events, newest first, with the filters of the audit console.
     /// With the optional parameters (GET /audit/events); NotModified when IfNoneMatch is still current.
@@ -8140,7 +8140,7 @@ module TaskApi =
     /// Optional: part of the feature set collaboration; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let collaborationItemsResponse (options: CollaborationItemsOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<CollaborationItems>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.CollaborationItemsWithResponseAsync(groupId = (Option.toNullable options.GroupId), status = (Option.toNullable (Option.map Parameters.collaborationItemsStatus options.Status)), role = (Option.toNullable (Option.map Parameters.collaborationItemsRole options.Role)), type = (Option.toObj options.Type), read = (Option.toNullable (Option.map Parameters.collaborationItemsRead options.Read)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofCollaborationItems
+        Runtime.send cancellationToken (fun ct -> client.CollaborationItemsWithResponseAsync(groupId = (Option.toNullable options.GroupId), status = (Option.toNullable (Option.map Parameters.collaborationItemsStatus options.Status)), role = (Option.toNullable (Option.map Parameters.collaborationItemsRole options.Role)), ``type`` = (Option.toObj options.Type), read = (Option.toNullable (Option.map Parameters.collaborationItemsRead options.Read)), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofCollaborationItems
 
     /// The requester's collaboration items by group, state, role, type and read state, newest first.
     /// With the optional parameters (GET /collaboration/items); NotModified when IfNoneMatch is still current.
@@ -8800,7 +8800,7 @@ module TaskApi =
     /// Optional: part of the feature set editorial; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let editorialInboxResponse (options: EditorialInboxOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<EditorialInbox>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.EditorialInboxWithResponseAsync(status = (Option.toNullable (Option.map Parameters.editorialInboxStatus options.Status)), role = (Option.toNullable (Option.map Parameters.editorialInboxRole options.Role)), type = (Option.toObj options.Type), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialInbox
+        Runtime.send cancellationToken (fun ct -> client.EditorialInboxWithResponseAsync(status = (Option.toNullable (Option.map Parameters.editorialInboxStatus options.Status)), role = (Option.toNullable (Option.map Parameters.editorialInboxRole options.Role)), ``type`` = (Option.toObj options.Type), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialInbox
 
     /// The collaboration inbox of the requester: approvals and other items, newest first.
     /// With the optional parameters (GET /editorial/inbox); NotModified when IfNoneMatch is still current.
@@ -8908,7 +8908,7 @@ module TaskApi =
     /// Optional: part of the feature set editorial; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let editorialDiffResponse (options: EditorialDiffOptions) (client: ExponentialClient) (objectId: int64) (from: int) (cancellationToken: CancellationToken) : Task<Result<Response<EditorialDiff>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.EditorialDiffWithResponseAsync(objectId, from, to = (Option.toNullable options.To), language = (Option.toObj options.Language), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialDiff
+        Runtime.send cancellationToken (fun ct -> client.EditorialDiffWithResponseAsync(objectId, from, ``to`` = (Option.toNullable options.To), language = (Option.toObj options.Language), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofEditorialDiff
 
     /// The field-wise difference of two versions of an object.
     /// With the optional parameters (GET /editorial/objects/{objectId}/diff); NotModified when IfNoneMatch is still current.
@@ -9910,7 +9910,7 @@ module TaskApi =
     /// Optional: part of the feature set notifications; a site that has not switched it on (rest.ini [ApiOperationSettings] EnabledSetList[]) answers 404.
     /// </remarks>
     let notificationsListResponse (options: NotificationsListOptions) (client: ExponentialClient) (cancellationToken: CancellationToken) : Task<Result<Response<NotificationsPage>, ExponentialError>> =
-        Runtime.send cancellationToken (fun ct -> client.NotificationsListWithResponseAsync(type = (Option.toObj options.Type), source = (Option.toObj options.Source), state = (Option.toNullable (Option.map Parameters.notificationsListState options.State)), from = (Option.toObj options.From), to = (Option.toObj options.To), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofNotificationsPage
+        Runtime.send cancellationToken (fun ct -> client.NotificationsListWithResponseAsync(``type`` = (Option.toObj options.Type), source = (Option.toObj options.Source), state = (Option.toNullable (Option.map Parameters.notificationsListState options.State)), from = (Option.toObj options.From), ``to`` = (Option.toObj options.To), limit = (Option.toNullable options.Limit), offset = (Option.toNullable options.Offset), ifNoneMatch = (Option.toObj options.IfNoneMatch), cancellationToken = ct)) Convert.ofNotificationsPage
 
     /// The requester's notifications, newest first.
     /// With the optional parameters (GET /notifications/notifications); NotModified when IfNoneMatch is still current.
