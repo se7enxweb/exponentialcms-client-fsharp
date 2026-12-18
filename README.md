@@ -1,9 +1,9 @@
 # ExponentialCMS.Client.FSharp
 
 The F# client of the [Exponential](https://github.com/se7enxweb/exponential) content REST API (`/api/content/v1`),
-generated from the kernel's headless contract: the OpenAPI 3.1 document every installation serves at
-`/api/openapi.json` and the kernel keeps as `share/api/exponential-core.openapi.json` (copied to `schema/`, with its
-source commit and schema hash in `schema/SOURCE.json`).
+generated from the kernel's extended headless contract: the OpenAPI 3.1 document of every kernel feature set, which
+the kernel keeps as `share/api/exponential-extended.openapi.json` (copied to `schema/`, with its source commit and
+schema hash in `schema/SOURCE.json`). `CONTRACT=core` generates from the core document instead.
 
 An idiomatic F# layer on top of the .NET client [ExponentialCMS.Client](https://www.nuget.org/packages/ExponentialCMS.Client)
 (HttpClient, System.Text.Json source generation): an F# record for every schema, with `option` for what may be null
@@ -61,6 +61,12 @@ async {
   `getContentResponse options client 57L`, which gives a `Response<'T>` with the status, `ETag`, `SchemaHash`
   (`X-Exponential-Schema`) and `CacheTags`. `TaskApi` has the same functions as `Task`, with the cancellation token
   last; the `Async` functions take the cancellation token of the async.
+- GET, POST, PUT, PATCH and DELETE: a JSON request body is the request class of ExponentialCMS.Client, after the
+  required parameters (`Body` of the options when it is optional):
+  `Api.editorialLocationMove client 59L (ExponentialCMS.Client.EditorialLocationMoveRequest(NewParentNodeId = 2L))`.
+  A list parameter is a `string list`, sent comma separated (`Api.accessCheck client [ "content/read" ]`).
+- `Api.resolve client "/About-us"` sends the address as `urlAlias` and as the deprecated `path`: current kernels take
+  `urlAlias`, older ones require `path`.
 - An error is an `ExponentialError`: `ApiError` with the `Kind` (`NotFound`, `RateLimited`, `Unauthorized` ...), the
   status, the `Problem` (`Code`, `Title`, `Detail`, `RequestId`) and `RetryAfter`; `NotModified` (304 for
   `IfNoneMatch`); `Decode` (an answer that is not the JSON of the contract); `Transport` (no connection); or `Timeout`.
@@ -110,11 +116,11 @@ client was generated from, to know when the client should be regenerated.
 
 ## Your own classes
 
-This client covers the kernel's core contract: the operations and value types every installation has. A class's
+This client covers the kernel's extended contract: the operations and value types of every kernel feature set. A class's
 content comes as a `Content` record with its fields as JSON values. The records call the classes of
 ExponentialCMS.Client by the names that package generates from the same contract, so a contract with types of your
 site's own classes needs both: generate ExponentialCMS.Client from it first, then `scripts/generate.sh` here with
-`schema/exponential-core.openapi.json` replaced by `https://www.example.com/api/openapi.json`.
+`schema/exponential-extended.openapi.json` replaced by `https://www.example.com/api/openapi.json`.
 
 ## Other clients
 
@@ -224,7 +230,7 @@ The same contract, generated for other platforms. The contract itself is describ
 
 ## Versions
 
-The first version is 0.0.1 (`VERSION`). A version is a tag `v<version>` on `main`; a published version is never
+The first version was 0.0.1; the current one is in `VERSION`. A version is a tag `v<version>` on `main`; a published version is never
 changed or replaced. It names the version of ExponentialCMS.Client it builds on in its package dependencies.
 
 ## Licensing

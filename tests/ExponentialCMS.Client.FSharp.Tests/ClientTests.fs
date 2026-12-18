@@ -165,3 +165,55 @@ let ``the client sends the API key as a bearer token`` () =
 [<Fact>]
 let ``the schema hash is the one of the contract`` () =
     Assert.Equal(ExponentialCMS.Client.ExponentialClient.ContractSchemaHash, Contract.SchemaHash)
+
+[<Fact>]
+let ``resolve sends the alias as urlAlias and as path`` () =
+    let handler = new StubHandler(fun _ -> ok (fixture "content.json"))
+    use client = client handler
+
+    match Api.resolve client "/About us" |> run with
+    | Ok content -> Assert.Equal(57L, content.Id)
+    | Error e -> failwithf "unexpected %A" e
+
+    let query = Uri.UnescapeDataString handler.Requests.[0].RequestUri.Query
+    Assert.Contains("urlAlias=/About us", query)
+    Assert.Contains("path=/About us", query)
+
+[<Fact>]
+let ``a write sends its method and a JSON body`` () =
+    let handler =
+        new StubHandler(fun _ -> ok """{"status":"DONE","contentId":57,"nodeId":59,"version":null}""")
+
+    use client = client handler
+    let body = ExponentialCMS.Client.EditorialLocationMoveRequest(NewParentNodeId = 2L)
+
+    match Api.editorialLocationMove client 59L body |> run with
+    | Ok moved -> Assert.Equal(Some 59L, moved.NodeId)
+    | Error e -> failwithf "unexpected %A" e
+
+    let request = handler.Requests.[0]
+    Assert.Equal(HttpMethod.Post, request.Method)
+    Assert.Equal("https://www.example.com/api/content/v1/editorial/locations/59/move", string request.RequestUri)
+    Assert.Contains("\"newParentNodeId\":2", handler.Bodies.[0])
+
+[<Fact>]
+let ``a refused write is an ApiError`` () =
+    let problem =
+        """{"type":"about:blank","title":"Forbidden","status":403,"code":"forbidden","detail":"No","requestId":"r-2"}"""
+
+    use client = client (new StubHandler(fun _ -> json HttpStatusCode.Forbidden "application/problem+json" problem))
+    let body = ExponentialCMS.Client.EditorialLocationMoveRequest(NewParentNodeId = 2L)
+
+    match Api.editorialLocationMove client 59L body |> run with
+    | Error(ApiError e) ->
+        Assert.Equal(ProblemKind.Forbidden, e.Kind)
+        Assert.Equal(403, e.Status)
+    | other -> failwithf "unexpected %A" other
+
+[<Fact>]
+let ``a list parameter is sent comma separated`` () =
+    let handler = new StubHandler(fun _ -> ok """{"items":[]}""")
+    use client = client handler
+
+    Api.accessCheck client [ "content/read"; "content/edit" ] |> run |> ignore
+    Assert.Contains("functions=content/read,content/edit", Uri.UnescapeDataString handler.Requests.[0].RequestUri.Query)

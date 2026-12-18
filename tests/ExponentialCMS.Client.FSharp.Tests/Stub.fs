@@ -14,9 +14,19 @@ open ExponentialCMS.Client.FSharp
 type StubHandler(respond: HttpRequestMessage -> HttpResponseMessage) =
     inherit HttpMessageHandler()
     member val Requests = ResizeArray<HttpRequestMessage>()
+    /// The body of each request as text ("" without one), read before the client disposes of it.
+    member val Bodies = ResizeArray<string>()
 
     override this.SendAsync(request: HttpRequestMessage, _: CancellationToken) =
         this.Requests.Add request
+
+        this.Bodies.Add(
+            if isNull request.Content then
+                ""
+            else
+                request.Content.ReadAsStringAsync().Result
+        )
+
         Task.FromResult(respond request)
 
 let fixture name =
