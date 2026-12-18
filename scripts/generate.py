@@ -475,7 +475,7 @@ def fs_result(op):
 
 
 def converter(op):
-    return f"Convert.of{op['result']}" if op["result"] else "id"
+    return f"Convert.of{op['result']}" if op["result"] else "Operators.id"  # a parameter can be named id
 
 
 for module, wrap, ret, tail, tail_args in (
