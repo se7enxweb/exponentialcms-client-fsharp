@@ -61,6 +61,9 @@ async {
   `getContentResponse options client 57L`, which gives a `Response<'T>` with the status, `ETag`, `SchemaHash`
   (`X-Exponential-Schema`) and `CacheTags`. `TaskApi` has the same functions as `Task`, with the cancellation token
   last; the `Async` functions take the cancellation token of the async.
+- The draft writes (`editorialDraftsCreateWith`, `editorialDraftsUpdateWith`, `editorialDraftsPublishWith`) take
+  `IfMatch` in their options, the ETag of the draft as it was read: when the draft changed since, the answer is an
+  `ApiError` with status 412 and nothing is written.
 - GET, POST, PUT, PATCH and DELETE: a JSON request body is the request class of ExponentialCMS.Client, after the
   required parameters (`Body` of the options when it is optional):
   `Api.editorialLocationMove client 59L (ExponentialCMS.Client.EditorialLocationMoveRequest(NewParentNodeId = 2L))`.
