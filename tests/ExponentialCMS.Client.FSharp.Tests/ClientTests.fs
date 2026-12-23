@@ -217,3 +217,40 @@ let ``a list parameter is sent comma separated`` () =
 
     Api.accessCheck client [ "content/read"; "content/edit" ] |> run |> ignore
     Assert.Contains("functions=content/read,content/edit", Uri.UnescapeDataString handler.Requests.[0].RequestUri.Query)
+
+[<Fact>]
+let ``a draft write sends If-Match when given and leaves it out when not`` () =
+    let draft =
+        """{"objectId":101,"version":3,"status":"draft","creatorId":14,"mine":true,"created":"2026-12-23T10:00:00+00:00","modified":"2026-12-23T10:05:00+00:00","initialLanguage":"eng-GB","languages":["eng-GB"]}"""
+
+    let handler = new StubHandler(fun _ -> ok draft)
+    use client = client handler
+    let body = global.ExponentialCMS.Client.EditorialDraftsUpdateRequest()
+    body.Fields.Add(global.ExponentialCMS.Client.EditorialField(Identifier = "title", Value = "Hello"))
+    let options = { EditorialDraftsUpdateOptions.Default with IfMatch = Some "\"d3\"" }
+
+    match Api.editorialDraftsUpdateWith options client 101L 3 body |> run with
+    | Ok version -> Assert.Equal(3L, version.Version)
+    | Error e -> failwithf "unexpected %A" e
+
+    let request = handler.Requests.[0]
+    Assert.Equal(HttpMethod("PATCH"), request.Method)
+    Assert.Equal("/api/content/v1/editorial/objects/101/versions/3", request.RequestUri.AbsolutePath)
+    Assert.Equal("\"d3\"", request.Headers.GetValues("If-Match") |> Seq.head)
+    Assert.Contains("\"identifier\":\"title\"", handler.Bodies.[0])
+
+    Api.editorialDraftsUpdate client 101L 3 body |> run |> ignore
+    Assert.False(handler.Requests.[1].Headers.Contains("If-Match"))
+
+[<Fact>]
+let ``a stale If-Match is a 412 ApiError`` () =
+    let body = """{"type":"about:blank","title":"Conflict","status":412,"code":"conflict"}"""
+    let handler = new StubHandler(fun _ -> json (enum 412) "application/problem+json" body)
+    use client = client handler
+    let options = { EditorialDraftsPublishOptions.Default with IfMatch = Some "\"d3\"" }
+
+    match Api.editorialDraftsPublishWith options client 101L 3 |> run with
+    | Error(ApiError e) -> Assert.Equal(412, e.Status)
+    | other -> failwithf "unexpected %A" other
+
+    Assert.Equal("\"d3\"", handler.Requests.[0].Headers.GetValues("If-Match") |> Seq.head)

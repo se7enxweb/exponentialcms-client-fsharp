@@ -337,11 +337,16 @@ for path, item in doc.get("paths", {}).items():
         if method not in ("get", "post", "put", "patch", "delete"):
             fail(f"{method.upper()} {path}: the generator does not know the method")
         params = []
+        if_match = False
         for raw in item.get("parameters", []) + op.get("parameters", []):
             ref = raw.get("$ref", "")
             p = resolve(raw)
             if p["in"] == "header":
-                if p["name"] != "If-None-Match":
+                # If-None-Match makes a read conditional (304, from the responses below), If-Match a write (412 when
+                # what it changes has changed since it was read); ExponentialCMS.Client sends both
+                if p["name"] == "If-Match":
+                    if_match = True
+                elif p["name"] != "If-None-Match":
                     fail(f"{op['operationId']}: the header parameter {p['name']}")
                 continue
             if p["in"] not in ("path", "query"):
@@ -379,7 +384,7 @@ for path, item in doc.get("paths", {}).items():
         operations.append({"id": op["operationId"], "path": path, "method": method.upper(), "body": body,
                            "params": sorted(params, key=lambda p: not p["required"]),
                            "summary": op.get("summary", "") or op["operationId"], "description": op.get("description", ""),
-                           "result": result, "notModified": "304" in op.get("responses", {})})
+                           "result": result, "notModified": "304" in op.get("responses", {}), "ifMatch": if_match})
 
 PARAM_TYPES = {"long": "int64", "int": "int", "bool": "bool", "str": "string", "list": "string list"}
 
@@ -402,15 +407,19 @@ for op in operations:
     body = op["body"]
     if body and not body["required"]:
         out.append(f"      /// The JSON request body.\n      Body: {CS}{body['type']} option")
+    if op["ifMatch"]:
+        out.append("      /// The ETag of what the change is about, as the caller read it: when it changed since, the server answers\n"
+                   "      /// 412 and nothing is written. Without it the change is not checked.\n"
+                   "      IfMatch: string option")
     if op["notModified"]:
         out.append("      /// The ETag of an answer the caller has: when it is still current, the answer is NotModified.\n"
                    "      IfNoneMatch: string option")
     optional_body = bool(body and not body["required"])
-    if not optional and not op["notModified"] and not optional_body:
+    if not optional and not op["notModified"] and not op["ifMatch"] and not optional_body:
         out.append("      /// Nothing to set.\n      Unused: unit")
     out.append("    }")
     defaults = [f"{ident(pascal(p['name']))} = None" for p in optional] + (["Body = None"] if optional_body else []) + (
-        ["IfNoneMatch = None"] if op["notModified"] else [])
+        ["IfMatch = None"] if op["ifMatch"] else []) + (["IfNoneMatch = None"] if op["notModified"] else [])
     defaults = defaults or ["Unused = ()"]
     out.append(f"    /// No optional parameter set.\n    static member Default: {name} = {{ " + "; ".join(defaults) + " }\n")
 
@@ -450,6 +459,8 @@ def call(op, client="client"):
         else:
             value = f"(Option.toNullable {field})"
         args.append(f"{ident(p['name'])} = {value}")
+    if op["ifMatch"]:
+        args.append("ifMatch = (Option.toObj options.IfMatch)")
     if op["notModified"]:
         args.append("ifNoneMatch = (Option.toObj options.IfNoneMatch)")
     args.append("cancellationToken = ct")

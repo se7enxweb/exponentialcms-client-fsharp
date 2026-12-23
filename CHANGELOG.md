@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added: The draft writes of the editorial feature set (`editorialDraftsCreate`, `editorialDraftsUpdate`,
+  `editorialDraftsPublish`) take `IfMatch` in their options, sent as `If-Match`: the server answers 412 and writes
+  nothing when the draft changed since it was read. `scripts/generate.py` accepts the `If-Match` header parameter of the
+  contract and passes it to ExponentialCMS.Client.
+- Updated: Built on ExponentialCMS.Client 0.0.4, which sends If-Match, and generated from the kernel contract
+  `31fe00d0c923` (se7enxweb/exponential `c34d12d483`).
+- Added: Tests that a draft write sends `If-Match` when given and leaves it out when not, and that a 412 answer is an
+  `ApiError` with its status.
+
 ## 0.0.2
 
 - Updated: The client is generated from the kernel's extended contract `share/api/exponential-extended.openapi.json`
