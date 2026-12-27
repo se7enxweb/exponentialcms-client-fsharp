@@ -41,7 +41,15 @@ let ``the fields of a content are read as types of the contract`` () =
     let image = Fields.image "image" content.Fields |> Option.get
     Assert.Equal(Some 800L, image.Width)
     Assert.Equal(None, image.Alt)
-    Assert.Equal(Some "Hi", Fields.richText "intro" content.Fields |> Option.bind (fun r -> r.Text))
+    let intro = Fields.richText "intro" content.Fields |> Option.get
+    Assert.Equal(Some "Hi", intro.Text)
+    let tag = List.head intro.CustomTags
+    Assert.Equal("factbox", tag.Name)
+    Assert.Equal(Some "Facts", (List.head tag.Attributes).Value)
+    let nested = List.head tag.Children
+    Assert.Equal("note", nested.Name)
+    Assert.Equal(None, nested.Tag)
+    Assert.Equal(Some "Nested", nested.Text)
     let related = Fields.contentReferenceList "related" content.Fields |> Option.get
     Assert.Equal(60L, (List.head related).Id)
     Assert.Equal(None, Fields.raw "empty" content.Fields)
